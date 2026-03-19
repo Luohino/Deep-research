@@ -1,8 +1,8 @@
 import {
-  stepCountIs,
-  tool,
-  ToolLoopAgent,
-  type UIMessageStreamWriter
+    stepCountIs,
+    tool,
+    ToolLoopAgent,
+    type UIMessageStreamWriter
 } from 'ai'
 
 import type { ResearcherTools } from '@/lib/types/agent'
@@ -11,6 +11,7 @@ import { type Model } from '@/lib/types/models'
 
 import { fetchTool } from '../tools/fetch'
 import { createQuestionTool } from '../tools/question'
+import { reportTool } from '../tools/report'
 import { createSearchTool } from '../tools/search'
 import { createTodoTools } from '../tools/todo'
 import { SearchMode } from '../types/search'
@@ -18,8 +19,8 @@ import { getModel } from '../utils/registry'
 import { isTracingEnabled } from '../utils/telemetry'
 
 import {
-  ADAPTIVE_MODE_PROMPT,
-  QUICK_MODE_PROMPT
+    ADAPTIVE_MODE_PROMPT,
+    QUICK_MODE_PROMPT
 } from './prompts/search-mode-prompts'
 
 // Enhanced wrapper function with better type safety and streaming support
@@ -101,25 +102,25 @@ export function createResearcher({
     // Configure based on search mode
     switch (searchMode) {
       case 'quick':
-        console.log(
-          '[Researcher] Quick mode: maxSteps=20, tools=[search, fetch]'
-        )
+        maxSteps = 6
         systemPrompt = QUICK_MODE_PROMPT
-        activeToolsList = ['search', 'fetch']
-        maxSteps = 20
+        activeToolsList = ['search', 'fetch', 'report']
+        console.log(
+          `[Researcher] Quick mode: model=${model}, maxSteps=${maxSteps}, tools=[search, fetch]`
+        )
         searchTool = wrapSearchToolForQuickMode(originalSearchTool)
         break
 
       case 'adaptive':
       default:
         systemPrompt = ADAPTIVE_MODE_PROMPT
-        activeToolsList = ['search', 'fetch']
+        activeToolsList = ['search', 'fetch', 'report']
         // Only enable todo tools for quality model type
         if (writer && 'todoWrite' in todoTools && modelType === 'quality') {
           activeToolsList.push('todoWrite')
         }
         console.log(
-          `[Researcher] Adaptive mode: maxSteps=50, modelType=${modelType}, tools=[${activeToolsList.join(', ')}]`
+          `[Researcher] Adaptive mode: model=${model}, maxSteps=50, modelType=${modelType}, tools=[${activeToolsList.join(', ')}]`
         )
         maxSteps = 50
         searchTool = originalSearchTool
@@ -131,6 +132,7 @@ export function createResearcher({
       search: searchTool,
       fetch: fetchTool,
       askQuestion: askQuestionTool,
+      report: reportTool,
       ...todoTools
     } as ResearcherTools
 

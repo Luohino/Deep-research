@@ -5,6 +5,7 @@ export type SearchResults = {
   images: SearchResultImage[]
   results: SearchResultItem[]
   videos?: SerperSearchResultItem[]
+  answer?: string
   number_of_results?: number
   query: string
   toolCallId?: string // ID of the search tool call
@@ -18,6 +19,8 @@ export type SearchResultImage =
   | {
       url: string
       description: string
+      source?: string
+      link?: string
       number_of_results?: number
     }
 

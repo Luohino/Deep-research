@@ -4,7 +4,6 @@ import * as React from 'react'
 
 import { Slot } from '@radix-ui/react-slot'
 import { cva, VariantProps } from 'class-variance-authority'
-import { PanelLeft } from 'lucide-react'
 
 import { cn } from '@/lib/utils/index'
 
@@ -268,20 +267,22 @@ const Sidebar = React.forwardRef<
             'group-data-[collapsible=offcanvas]:w-0',
             'group-data-[side=right]:rotate-180',
             variant === 'floating' || variant === 'inset'
-              ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
+              ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)_+_(--spacing(4)))]'
               : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)'
           )}
         />
         <div
+          data-state={state}
+          data-collapsible={state === 'collapsed' ? collapsible : ''}
           className={cn(
-            'fixed inset-y-0 z-10 hidden h-[100dvh] w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex',
+            'fixed inset-y-0 z-10 hidden h-[100dvh] w-(--sidebar-width) transition-transform duration-200 ease-in-out md:flex',
             side === 'left'
-              ? 'left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]'
-              : 'right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]',
+              ? 'left-0 data-[state=collapsed]:data-[collapsible=offcanvas]:-translate-x-full'
+              : 'right-0 data-[state=collapsed]:data-[collapsible=offcanvas]:translate-x-full',
             // Adjust the padding for floating and inset variants.
             variant === 'floating' || variant === 'inset'
-              ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
-              : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l',
+              ? 'p-2 data-[state=collapsed]:data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon) + (--spacing(4)) + 2px)]'
+              : 'group-data-[state=collapsed]:group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l',
             className
           )}
           {...props}
@@ -303,7 +304,7 @@ const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, state } = useSidebar()
 
   return (
     <Button
@@ -318,7 +319,28 @@ const SidebarTrigger = React.forwardRef<
       }}
       {...props}
     >
-      <PanelLeft size={18} />
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 18 18"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="transition-all duration-200"
+      >
+        <rect x="2" y="3" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M7 3V15" stroke="currentColor" strokeWidth="1.5" />
+        {state === 'expanded' ? (
+          <path
+            d="M3.5 3H6C6.55228 3 7 3.44772 7 4V14C7 14.5523 6.55228 15 6 15H3.5C2.67157 15 2 14.3284 2 13.5V4.5C2 3.67157 2.67157 3 3.5 3Z"
+            fill="currentColor"
+          />
+        ) : (
+          <path
+            d="M8 3H14.5C15.3284 3 16 3.67157 16 4.5V13.5C16 14.3284 15.3284 15 14.5 15H8C7.44772 15 7 14.5523 7 14V4C7 3.44772 7.44772 3 8 3Z"
+            fill="currentColor"
+          />
+        )}
+      </svg>
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )
@@ -799,3 +821,4 @@ export {
   SidebarTrigger,
   useSidebar
 }
+

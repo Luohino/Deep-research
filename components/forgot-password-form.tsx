@@ -1,21 +1,13 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
+import { useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils/index'
 
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { IconLogo } from '@/components/ui/icons'
+import { ArrowLeft, Mail } from 'lucide-react'
 
 export function ForgotPasswordForm({
   className,
@@ -35,7 +27,7 @@ export function ForgotPasswordForm({
     try {
       // The url which will be included in the email. This URL needs to be configured in your redirect URLs in the Supabase dashboard at https://supabase.com/dashboard/project/_/auth/url-configuration
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/update-password`
+        redirectTo: `${window.location.host === 'localhost:3000' ? 'http://' : 'https://'}${window.location.host}/auth/update-password`
       })
       if (error) throw error
       setSuccess(true)
@@ -47,61 +39,73 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <div className={cn('flex flex-col gap-6', className)} {...props}>
-      {success ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Check Your Email</CardTitle>
-            <CardDescription>Password reset instructions sent</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive
-              a password reset email.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Reset Your Password</CardTitle>
-            <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your
-              password
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleForgotPassword}>
-              <div className="flex flex-col gap-6">
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="m@example.com"
-                    required
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                  />
-                </div>
-                {error && <p className="text-sm text-red-500">{error}</p>}
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Sending...' : 'Send reset email'}
-                </Button>
-              </div>
-              <div className="mt-4 text-center text-sm">
-                Already have an account?{' '}
-                <Link
-                  href="/auth/login"
-                  className="underline underline-offset-4"
-                >
-                  Login
-                </Link>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+    <div className={cn('flex flex-col gap-6 items-center justify-center w-full px-4', className)} {...props}>
+      <div className="w-full bg-[#fff] p-8 rounded-[2.5rem] shadow-xl border-none">
+        <div className="text-center mb-8">
+          <div className="flex justify-center mb-6">
+            <IconLogo className="size-12" />
+          </div>
+          <h2 className="text-2xl font-bold text-[#333] mb-2">
+            {success ? 'Email Sent' : 'Reset Password'}
+          </h2>
+          <p className="text-[#888] text-sm leading-relaxed max-w-70 mx-auto">
+            {success
+              ? 'Check your inbox for the password reset link.'
+              : 'Enter your email address to receive a reset link.'}
+          </p>
+        </div>
+
+        {success ? (
+          <div className="space-y-4 text-center">
+            <button className="w-full h-12.5 rounded-[50px] bg-black text-white font-semibold text-sm hover:bg-[#333] transition-all duration-300">
+              <Link href="/auth/login" className="flex items-center justify-center w-full h-full">Back to Login</Link>
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleForgotPassword} className="space-y-4">
+            <div className="h-12.5 bg-[#f0f0f0] rounded-[50px] flex items-center px-5 focus-within:ring-2 focus-within:ring-black/10 transition-all duration-300">
+              <Mail className="size-4 shrink-0 text-[#acacac]" />
+              <input
+                id="email"
+                type="email"
+                placeholder="Email address"
+                required
+                className="ml-3 bg-transparent border-none outline-none w-full text-sm font-medium text-[#333] placeholder:text-[#aaa]"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+              />
+            </div>
+
+            {error && (
+              <p className="text-destructive text-xs text-center font-medium bg-destructive/5 py-2 rounded-lg">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full h-12.5 rounded-[50px] bg-black text-white font-semibold text-sm hover:bg-[#333] transition-all duration-300 disabled:opacity-50 disabled:cursor-wait"
+              disabled={isLoading}
+            >
+              {isLoading ? 'Sending...' : 'Send Reset Link'}
+            </button>
+
+            <div className="text-center pt-4 border-t border-[#f0f0f0]">
+              <Link
+                href="/auth/login"
+                className="text-sm text-[#aaa] hover:text-[#333] transition-colors flex items-center justify-center gap-1.5"
+              >
+                <ArrowLeft className="size-3.5" />
+                Back to login
+              </Link>
+            </div>
+          </form>
+        )}
+      </div>
+
+      <Link href="/" className="mt-2 text-xs text-[#acacac] flex items-center gap-2 hover:text-white transition-colors group">
+        <ArrowLeft className="size-3.5 group-hover:-translate-x-1 transition-transform" /> Back to Home
+      </Link>
     </div>
   )
 }

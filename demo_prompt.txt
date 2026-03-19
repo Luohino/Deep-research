@@ -1,0 +1,88 @@
+============================================================
+   LUTERVYN DEEP RESEARCH — CAPABILITY TEST PROMPTS
+============================================================
+
+--- 1. GREETINGS & IDENTITY (no search needed) ---
+hii
+who are you?
+what can you do?
+who created you?
+what is Lutervyn Deep Research?
+
+--- 2. QUICK FACTUAL LOOKUPS (1 search) ---
+ashutosh mishra hengtong
+who is Sam Altman?
+who is Elon Musk?
+who is Sundar Pichai?
+what is OpenAI?
+what is NVIDIA?
+what is Anthropic?
+who is the CEO of Google?
+what is the population of India?
+what is the capital of Japan?
+what is Bitcoin?
+what is ChatGPT?
+
+--- 3. CURRENT EVENTS & NEWS (tests recency) ---
+what is the latest news about AI today?
+what happened in technology news this week?
+latest developments in space exploration 2025
+latest AI model releases in February 2025
+what is happening with the US economy right now?
+latest news about OpenAI
+recent breakthroughs in quantum computing
+
+--- 4. COMPARISON RESEARCH (multi-angle search) ---
+compare Python vs JavaScript for web development
+compare React vs Vue vs Angular in 2025
+compare OpenAI GPT-4 vs Google Gemini vs Anthropic Claude
+compare AWS vs Azure vs Google Cloud
+compare iPhone 16 vs Samsung Galaxy S25
+compare electric cars vs hybrid cars in 2025
+
+--- 5. DEEP RESEARCH TOPICS (multiple searches + synthesis) ---
+explain how black holes form and what happens inside them
+what are the pros and cons of nuclear energy in 2025?
+how does quantum computing work and what can it do?
+explain the Israel-Palestine conflict history and current status
+what caused the 2008 financial crisis and what were its effects?
+how does CRISPR gene editing work?
+what is the future of artificial intelligence in the next 10 years?
+what are the biggest challenges facing humanity in 2025?
+
+--- 6. TECHNICAL RESEARCH ---
+what is the best programming language to learn in 2025 for AI?
+how do large language models work?
+what is RAG (Retrieval Augmented Generation)?
+explain transformer architecture in AI
+what are the best Python libraries for machine learning?
+what is the difference between AI, ML, and deep learning?
+how does blockchain technology work?
+
+--- 7. BUSINESS & FINANCE ---
+what is NVIDIA's current stock performance and why?
+explain the rise of AI startups in 2024-2025
+who are the top 10 richest people in the world right now?
+what is venture capital and how does it work?
+what is the current inflation rate in the US?
+
+--- 8. URL FETCH TEST ---
+summarize this: https://en.wikipedia.org/wiki/Artificial_intelligence
+summarize this: https://en.wikipedia.org/wiki/Sam_Altman
+fetch and summarize: https://openai.com/blog
+
+--- 9. MULTI-STEP COMPLEX RESEARCH ---
+give me a comprehensive report on the current state of AI regulation worldwide
+research and compare the top 5 AI companies in 2025 by product, revenue, and impact
+write a detailed analysis of the pros and cons of remote work vs office work
+give me an in-depth analysis of Tesla's business model and future prospects
+research everything about India's space program ISRO and its achievements
+give me a comprehensive overview of the renewable energy transition globally
+
+--- 10. CREATIVE & ANALYSIS ---
+what are the most underrated programming languages and why?
+what skills will be most valuable in the job market in 2030?
+what countries are leading in AI research and why?
+how is AI changing healthcare?
+
+============================================================

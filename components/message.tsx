@@ -36,9 +36,10 @@ export function MarkdownMessage({
     <CitationProvider citationMaps={citationMaps}>
       <div
         className={cn(
-          'prose-sm prose-neutral prose-a:text-accent-foreground/50',
+          'prose-sm prose-neutral prose-a:text-accent-foreground/50 font-sans not-italic',
           className
         )}
+        data-role="assistant"
       >
         <Streamdown
           rehypePlugins={[

@@ -19,7 +19,7 @@ import {
 import { HoverCard, HoverCardContent, HoverCardTrigger } from './ui/hover-card'
 
 export function SearchModeSelector() {
-  const [value, setValue] = useState<SearchMode>('quick')
+  const [value, setValue] = useState<SearchMode>('adaptive')
   const [indicatorStyle, setIndicatorStyle] = useState<React.CSSProperties>({})
   const [openHoverCard, setOpenHoverCard] = useState<string | null>(null)
   const [justSelected, setJustSelected] = useState(false)
@@ -28,12 +28,12 @@ export function SearchModeSelector() {
 
   useEffect(() => {
     const savedMode = getCookie('searchMode')
-    if (savedMode && ['quick', 'adaptive'].includes(savedMode)) {
+    if (savedMode && ['adaptive'].includes(savedMode)) {
       setValue(savedMode as SearchMode)
-    } else if (savedMode) {
-      // Clean up invalid cookie value (e.g., old 'planning' mode)
-      setCookie('searchMode', 'quick')
-      setValue('quick')
+    } else {
+      // Always default to adaptive
+      setCookie('searchMode', 'adaptive')
+      setValue('adaptive')
     }
   }, [])
 
@@ -81,13 +81,22 @@ export function SearchModeSelector() {
               variant="outline"
               className="text-sm rounded-full shadow-none gap-1 transition-all"
             >
-              {SelectedIcon && (
-                <SelectedIcon
-                  className={cn(
-                    'h-4 w-4 transition-colors',
-                    selectedMode?.color
-                  )}
+              {selectedMode?.image ? (
+                <img
+                  src={selectedMode.image}
+                  alt={selectedMode.label}
+                  className="h-5 w-5 rounded-full object-contain transition-all"
+                  style={{ imageRendering: 'crisp-edges' }}
                 />
+              ) : (
+                SelectedIcon && (
+                  <SelectedIcon
+                    className={cn(
+                      'h-4 w-4 transition-colors',
+                      selectedMode?.color
+                    )}
+                  />
+                )
               )}
               <span className="text-xs font-medium">{selectedMode?.label}</span>
               <ChevronDown
@@ -112,9 +121,18 @@ export function SearchModeSelector() {
                     <Check className="absolute left-2 top-2.5 h-4 w-4" />
                   )}
                   <div className="flex items-center gap-2">
-                    <ModeIcon
-                      className={cn('h-4 w-4 transition-colors', config.color)}
-                    />
+                    {config.image ? (
+                      <img
+                        src={config.image}
+                        alt={config.label}
+                        className="h-5 w-5 rounded-full object-contain"
+                        style={{ imageRendering: 'crisp-edges' }}
+                      />
+                    ) : (
+                      <ModeIcon
+                        className={cn('h-5 w-5 transition-colors', config.color)}
+                      />
+                    )}
                     <span className="text-sm font-medium">{config.label}</span>
                   </div>
                   <div className="flex flex-col gap-0.5 ml-6">
@@ -172,12 +190,24 @@ export function SearchModeSelector() {
                       aria-label={`${config.label} mode`}
                       aria-pressed={isSelected}
                     >
-                      <Icon
-                        className={cn(
-                          'h-3.5 w-3.5 transition-colors',
-                          isSelected ? config.color : ''
-                        )}
-                      />
+                      {config.image ? (
+                        <img
+                          src={config.image}
+                          alt={config.label}
+                          className={cn(
+                            'h-4.5 w-4.5 rounded-full object-contain transition-all',
+                            isSelected ? '' : 'opacity-70 grayscale hover:opacity-100 hover:grayscale-0'
+                          )}
+                          style={{ imageRendering: 'crisp-edges' }}
+                        />
+                      ) : (
+                        <Icon
+                          className={cn(
+                            'h-4 w-4 transition-colors',
+                            isSelected ? config.color : ''
+                          )}
+                        />
+                      )}
                     </button>
                   </HoverCardTrigger>
 
@@ -188,7 +218,16 @@ export function SearchModeSelector() {
                   >
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <Icon className={cn('h-5 w-5', config.color)} />
+                        {config.image ? (
+                          <img
+                            src={config.image}
+                            alt={config.label}
+                            className="h-6 w-6 rounded-full object-contain"
+                            style={{ imageRendering: 'crisp-edges' }}
+                          />
+                        ) : (
+                          <Icon className={cn('h-6 w-6', config.color)} />
+                        )}
                         <h4 className="text-sm font-semibold">
                           {config.label}
                         </h4>

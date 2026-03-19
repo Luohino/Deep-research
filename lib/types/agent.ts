@@ -1,13 +1,14 @@
 import type {
-  InferAgentUIMessage,
-  InferUITools,
-  ToolLoopAgent,
-  UIMessage,
-  UIToolInvocation
+    InferAgentUIMessage,
+    InferUITools,
+    ToolLoopAgent,
+    UIMessage,
+    UIToolInvocation
 } from 'ai'
 
 import type { fetchTool } from '../tools/fetch'
 import type { createQuestionTool } from '../tools/question'
+import type { reportTool } from '../tools/report'
 import type { createSearchTool } from '../tools/search'
 import type { createTodoTools } from '../tools/todo'
 
@@ -16,6 +17,7 @@ export type ResearcherTools = {
   search: ReturnType<typeof createSearchTool>
   fetch: typeof fetchTool
   askQuestion: ReturnType<typeof createQuestionTool>
+  report: typeof reportTool
 } & ReturnType<typeof createTodoTools>
 
 // Type alias for the researcher agent using ToolLoopAgent
@@ -38,12 +40,15 @@ export type TodoWriteToolInvocation = UIToolInvocation<
   ResearcherTools['todoWrite']
 >
 
+export type ReportToolInvocation = UIToolInvocation<ResearcherTools['report']>
+
 // Union type for all tool invocations
 export type ResearcherToolInvocation =
   | SearchToolInvocation
   | FetchToolInvocation
   | QuestionToolInvocation
   | TodoWriteToolInvocation
+  | ReportToolInvocation
 
 // Helper type to extract tool names
 export type ResearcherToolName = keyof ResearcherTools

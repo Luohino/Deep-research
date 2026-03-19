@@ -1,8 +1,9 @@
 import type { ReasoningPart, TextPart } from '@ai-sdk/provider-utils'
-import type { InferUITool, UIMessage as AIMessage } from 'ai'
+import type { UIMessage as AIMessage, InferUITool } from 'ai'
 
 import { fetchTool } from '@/lib/tools/fetch'
 import { askQuestionTool } from '@/lib/tools/question'
+import { reportTool } from '@/lib/tools/report'
 import { searchTool } from '@/lib/tools/search'
 import { createTodoTools, type TodoItem } from '@/lib/tools/todo'
 import type { SearchMode } from '@/lib/types/search'
@@ -52,6 +53,7 @@ export type UITools = {
   fetch: InferUITool<typeof fetchTool>
   askQuestion: InferUITool<typeof askQuestionTool>
   todoWrite: InferUITool<typeof todoTools.todoWrite>
+  report: InferUITool<typeof reportTool>
   // Dynamic tools will be added at runtime
   [key: string]: any
 }

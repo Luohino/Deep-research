@@ -1,9 +1,4 @@
-import { Suspense } from 'react'
-import Link from 'next/link'
-
-import { Plus } from 'lucide-react'
-
-import { cn } from '@/lib/utils'
+'use client'
 
 import {
   Sidebar,
@@ -13,20 +8,26 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-  SidebarTrigger
+  SidebarTrigger,
+  useSidebar
 } from '@/components/ui/sidebar'
-
-import { ChatHistorySection } from './sidebar/chat-history-section'
-import { ChatHistorySkeleton } from './sidebar/chat-history-skeleton'
+import { cn } from '@/lib/utils'
+import { Plus } from 'lucide-react'
+import Link from 'next/link'
+import { ChatHistoryClient } from './sidebar/chat-history-client'
 import { IconLogo } from './ui/icons'
+import { useUser } from './user-provider'
 
-export default function AppSidebar({ hasUser = false }: { hasUser?: boolean }) {
+export default function AppSidebar() {
+  const { user } = useUser()
+  const hasUser = !!user
+  const { setOpenMobile, isMobile } = useSidebar()
   return (
     <Sidebar side="left" variant="sidebar" collapsible="offcanvas">
       <SidebarHeader className="flex flex-row justify-between items-center">
-        <Link href="/" className="flex items-center gap-2 px-2 py-3">
+        <Link href="/" className="flex items-center gap-2 px-2 py-3" onClick={() => { if (isMobile) setOpenMobile(false) }}>
           <IconLogo className={cn('size-5')} />
-          <span className="font-semibold text-sm">Morphic</span>
+          <span className="font-semibold text-sm">LutervynDR</span>
         </Link>
         <SidebarTrigger />
       </SidebarHeader>
@@ -34,7 +35,14 @@ export default function AppSidebar({ hasUser = false }: { hasUser?: boolean }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild>
-              <Link href="/" className="flex items-center gap-2">
+              <Link
+                href="/"
+                className="flex items-center gap-2"
+                onClick={e => {
+                  if (isMobile) setOpenMobile(false)
+                  window.dispatchEvent(new CustomEvent('new-chat'))
+                }}
+              >
                 <Plus className="size-4" />
                 <span>New</span>
               </Link>
@@ -43,9 +51,7 @@ export default function AppSidebar({ hasUser = false }: { hasUser?: boolean }) {
         </SidebarMenu>
         {hasUser && (
           <div className="flex-1 overflow-y-auto">
-            <Suspense fallback={<ChatHistorySkeleton />}>
-              <ChatHistorySection />
-            </Suspense>
+            <ChatHistoryClient />
           </div>
         )}
       </SidebarContent>

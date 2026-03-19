@@ -1,11 +1,11 @@
 import { ModelMessage, UIMessageStreamWriter } from 'ai'
 
-import { createRelatedQuestionsStream } from '@/lib/agents/generate-related-questions'
+import { generateRelatedQuestions } from '@/lib/agents/generate-related-questions'
 import { generateId } from '@/lib/db/schema'
-import { relatedSchema } from '@/lib/schema/related'
 
 /**
- * Generates and streams related questions if there are tool calls in the response
+ * Generates and streams related questions using plain text generation.
+ * Replaces the old Output.array() approach which was incompatible with NVIDIA NIM.
  */
 export async function streamRelatedQuestions(
   writer: UIMessageStreamWriter,
@@ -16,7 +16,6 @@ export async function streamRelatedQuestions(
   questionPartId?: string
   questions?: Array<{ question: string }>
 }> {
-  // Check if the last message has tool calls
   const lastMessage = messages[messages.length - 1]
   if (!lastMessage || lastMessage.role !== 'assistant') {
     return {}
@@ -32,48 +31,19 @@ export async function streamRelatedQuestions(
       data: { status: 'loading' }
     })
 
-    const relatedQuestionsResult = createRelatedQuestionsStream(
+    const questions = await generateRelatedQuestions(
       messages,
       abortSignal,
       parentTraceId
     )
 
-    const collectedQuestions: Array<{ question: string }> = []
-
-    for await (const question of relatedQuestionsResult.elementStream) {
-      if (!question || typeof question.question !== 'string') {
-        continue
-      }
-
-      collectedQuestions.push(question)
-
+    if (!questions || questions.length === 0) {
       writer.write({
         type: 'data-relatedQuestions',
         id: questionPartId,
-        data: {
-          status: 'streaming',
-          questions: [...collectedQuestions]
-        }
+        data: { status: 'error' }
       })
-    }
-
-    let finalQuestions = collectedQuestions
-
-    try {
-      const completedQuestions = await relatedQuestionsResult.output
-      const parsedQuestions = relatedSchema.safeParse(completedQuestions)
-
-      if (parsedQuestions.success) {
-        finalQuestions = parsedQuestions.data
-      } else if (Array.isArray(completedQuestions)) {
-        finalQuestions = completedQuestions
-        console.warn(
-          'Related questions validation failed:',
-          parsedQuestions.error
-        )
-      }
-    } catch (error) {
-      console.warn('Error retrieving final related questions object:', error)
+      return { questionPartId }
     }
 
     writer.write({
@@ -81,18 +51,14 @@ export async function streamRelatedQuestions(
       id: questionPartId,
       data: {
         status: 'success',
-        questions: finalQuestions
+        questions
       }
     })
 
-    return {
-      questionPartId,
-      questions: finalQuestions
-    }
+    return { questionPartId, questions }
   } catch (error) {
-    console.error('Error generating related questions:', error)
+    console.warn('Error generating related questions:', error)
 
-    // Write error state
     writer.write({
       type: 'data-relatedQuestions',
       id: questionPartId,

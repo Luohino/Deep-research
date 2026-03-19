@@ -1,11 +1,11 @@
 import { UIMessage } from 'ai'
 
 import {
-  createChat,
-  createChatWithFirstMessage,
-  deleteMessagesFromIndex,
-  loadChat,
-  upsertMessage
+    createChat,
+    createChatWithFirstMessage,
+    deleteMessagesFromIndex,
+    loadChat,
+    upsertMessage
 } from '@/lib/actions/chat'
 import { generateId } from '@/lib/db/schema'
 import { perfLog, perfTime } from '@/lib/utils/perf-logging'
@@ -89,6 +89,12 @@ export async function prepareMessages(
 
     // Optimize for new chats: create chat and save message together
     if (isNewChat) {
+      // Check if there is already a pending initial save from create-chat-stream-response.ts
+      if (context.pendingInitialSave) {
+        perfLog('prepareMessages - Using already pending initial save')
+        return [messageWithId]
+      }
+
       // Persist the chat and first message optimistically in the background
       const createStart = performance.now()
       const persistencePromise = createChatWithFirstMessage(

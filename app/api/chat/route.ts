@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { loadChat } from '@/lib/actions/chat'
 import { calculateConversationTurn, trackChatEvent } from '@/lib/analytics'
 import { getCurrentUserId } from '@/lib/auth/get-current-user'
+import { CUSTOM_MODELS } from '@/lib/config/custom-models'
 import { checkAndEnforceOverallChatLimit } from '@/lib/rate-limit/chat-limits'
 import { checkAndEnforceGuestLimit } from '@/lib/rate-limit/guest-limit'
 import { createChatStreamResponse } from '@/lib/streaming/create-chat-stream-response'
@@ -66,7 +67,8 @@ export async function POST(req: Request) {
 
     const guestChatEnabled = process.env.ENABLE_GUEST_CHAT === 'true'
     const isGuest = !userId
-    if (isGuest && !guestChatEnabled) {
+    
+    if (isGuest && (process.env.ENABLE_GUEST_CHAT !== 'true' && process.env.ENABLE_AUTH !== 'false')) {
       return new Response('Authentication required', {
         status: 401,
         statusText: 'Unauthorized'
@@ -88,9 +90,9 @@ export async function POST(req: Request) {
     // Get search mode from cookie
     const searchModeCookie = cookieStore.get('searchMode')?.value
     const searchMode: SearchMode =
-      searchModeCookie && ['quick', 'adaptive'].includes(searchModeCookie)
+      searchModeCookie && ['adaptive'].includes(searchModeCookie)
         ? (searchModeCookie as SearchMode)
-        : 'quick'
+        : 'adaptive'
 
     const isCloudDeployment = process.env.MORPHIC_CLOUD_DEPLOYMENT === 'true'
     const forceSpeed = isGuest || isCloudDeployment
@@ -104,10 +106,19 @@ export async function POST(req: Request) {
       : cookieStore
 
     // Select the appropriate model based on model type preference and search mode
-    const selectedModel = selectModel({
+    let selectedModel = selectModel({
       cookieStore: modelCookieStore,
       searchMode
     })
+
+    const customModelId = cookieStore.get('customModelId')?.value
+    if (customModelId) {
+      const customModelConfig = CUSTOM_MODELS.find(m => m.id === customModelId)
+      if (customModelConfig && isProviderEnabled(customModelConfig.providerId)) {
+        selectedModel = customModelConfig
+        perfLog(`API Route - Custom Model Selected: ${selectedModel.id}`)
+      }
+    }
 
     if (!isProviderEnabled(selectedModel.providerId)) {
       return new Response(

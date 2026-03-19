@@ -14,6 +14,13 @@ export async function generateMetadata(props: {
 }) {
   const { id } = await props.params
   const userId = await getCurrentUserId()
+  const isGuest =
+    (!userId && process.env.ENABLE_GUEST_CHAT === 'true') ||
+    process.env.ENABLE_AUTH === 'false'
+
+  if (isGuest) {
+    return { title: 'Search' }
+  }
 
   const chat = await loadChat(id, userId)
 
@@ -31,6 +38,14 @@ export default async function SearchPage(props: {
 }) {
   const { id } = await props.params
   const userId = await getCurrentUserId()
+  const isGuest =
+    (!userId && process.env.ENABLE_GUEST_CHAT === 'true') ||
+    process.env.ENABLE_AUTH === 'false'
+
+  if (isGuest) {
+    // Guests cannot view saved chats since they bypass the DB entirely
+    return <Chat id={id} isGuest={isGuest} />
+  }
 
   const chat = await loadChat(id, userId)
 
@@ -44,5 +59,5 @@ export default async function SearchPage(props: {
 
   const messages: UIMessage[] = chat.messages
 
-  return <Chat id={id} savedMessages={messages} isGuest={!userId} />
+  return <Chat key={id} id={id} savedMessages={messages} isGuest={isGuest} />
 }

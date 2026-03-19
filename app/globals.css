@@ -243,24 +243,42 @@
     }
   }
   @keyframes lookAround {
-    0%,
-    100% {
-      transform: translateX(0);
-    }
-    25% {
-      transform: translateX(10px);
-    }
-    50% {
-      transform: translateX(0);
-    }
-    75% {
-      transform: translateX(-10px);
-    }
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(4px, -2px); }
+    50% { transform: translate(-2px, 3px); }
+    75% { transform: translate(-4px, -1px); }
+  }
+
+  @keyframes blink {
+    0%, 90%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.1); }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 0.5; filter: blur(8px) brightness(1); }
+    50% { opacity: 0.8; filter: blur(12px) brightness(1.2); }
+  }
+
+  @keyframes rotate-scan {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
   }
 }
 
 @utility animate-blink {
-  animation: blink 0.2s ease-in-out;
+  animation: blink 4s ease-in-out infinite;
+}
+
+@utility animate-look-around {
+  animation: lookAround 3s ease-in-out infinite;
+}
+
+@utility animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@utility animate-rotate-scan {
+  animation: rotate-scan 4s linear infinite;
 }
 
 /* Animation utilities for dropdown menu */
@@ -431,7 +449,24 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+  }
+
+  /* Global Force Sans-Serif & Not-Italic for AI Prose */
+  .prose, .prose-sm, .prose-neutral, [data-role="assistant"] {
+    font-family: var(--font-sans), system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif !important;
+    font-style: normal !important;
+  }
+
+  .prose :is(p, li, blockquote, div, span, h1, h2, h3, h4, h5, h6), 
+  [data-role="assistant"] :is(p, li, blockquote, div, span, h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-sans), system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif !important;
+    font-style: normal !important;
+  }
+
+  /* Ensure bold still works */
+  .prose strong, .prose b, [data-role="assistant"] strong, [data-role="assistant"] b {
+    font-weight: 700 !important;
   }
 
   /* Tailwind v4: Restore pointer cursor for buttons */

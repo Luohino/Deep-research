@@ -7,16 +7,11 @@ import { SearchMode } from '@/lib/types/search'
 import { isProviderEnabled } from '@/lib/utils/registry'
 
 const DEFAULT_MODEL: Model = {
-  id: 'gpt-5-mini',
-  name: 'GPT-5 mini',
-  provider: 'OpenAI',
-  providerId: 'openai',
-  providerOptions: {
-    openai: {
-      reasoningEffort: 'low',
-      reasoningSummary: 'auto'
-    }
-  }
+  id: 'meta/llama-3.1-8b-instruct',
+  name: 'Llama 3.1 8B',
+  provider: 'NVIDIA',
+  providerId: 'openai-compatible',
+  providerOptions: {}
 }
 
 const VALID_MODEL_TYPES: ModelType[] = ['speed', 'quality']

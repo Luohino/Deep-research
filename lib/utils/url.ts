@@ -1,68 +1,33 @@
-import { headers } from 'next/headers'
-
 /**
- * Helper function to get base URL from headers
- * Extracts URL information from Next.js request headers
+ * Checks if a URL should be proxied (e.g., social media images with hotlinking protection)
+ * @param url - The image URL to check
+ * @returns The proxied URL if applicable, otherwise the original URL
  */
-export async function getBaseUrlFromHeaders(): Promise<URL> {
-  const headersList = await headers()
-  const baseUrl = headersList.get('x-base-url')
-  const url = headersList.get('x-url')
-  const host = headersList.get('x-host')
-  const protocol = headersList.get('x-protocol') || 'http:'
+export function getProxiedImageUrl(url: string | undefined): string {
+  if (!url) return ''
+
+  const proxyDomains = [
+    'media.licdn.com',
+    'fbcdn.net',
+    'scontent',
+    'twimg.com',
+    'instagram.com',
+    'pinterest.com',
+    'pinimg.com'
+  ]
 
   try {
-    // Try to use the pre-constructed base URL if available
-    if (baseUrl) {
-      return new URL(baseUrl)
-    } else if (url) {
-      return new URL(url)
-    } else if (host) {
-      const constructedUrl = `${protocol}${
-        protocol.endsWith(':') ? '//' : '://'
-      }${host}`
-      return new URL(constructedUrl)
-    } else {
-      return new URL('http://localhost:3000')
-    }
-  } catch (urlError) {
-    // Fallback to default URL if any error occurs during URL construction
-    return new URL('http://localhost:3000')
-  }
-}
+    const urlObj = new URL(url)
+    const shouldProxy = proxyDomains.some(domain =>
+      urlObj.hostname.includes(domain)
+    )
 
-/**
- * Resolves the base URL using environment variables or headers
- * Centralizes the base URL resolution logic used across the application
- * @returns A URL object representing the base URL
- */
-export async function getBaseUrl(): Promise<URL> {
-  // Check for environment variables first
-  const baseUrlEnv = process.env.NEXT_PUBLIC_BASE_URL || process.env.BASE_URL
-
-  if (baseUrlEnv) {
-    try {
-      const baseUrlObj = new URL(baseUrlEnv)
-      console.log('Using BASE_URL environment variable:', baseUrlEnv)
-      return baseUrlObj
-    } catch (error) {
-      console.warn(
-        'Invalid BASE_URL environment variable, falling back to headers'
-      )
-      // Fall back to headers if the environment variable is invalid
+    if (shouldProxy) {
+      return `/api/image-proxy?url=${encodeURIComponent(url)}`
     }
+  } catch (e) {
+    // Ignore invalid URLs
   }
 
-  // If no valid environment variable is available, use headers
-  return await getBaseUrlFromHeaders()
-}
-
-/**
- * Gets the base URL as a string
- * Convenience wrapper around getBaseUrl that returns a string
- * @returns A string representation of the base URL
- */
-export async function getBaseUrlString(): Promise<string> {
-  const baseUrlObj = await getBaseUrl()
-  return baseUrlObj.toString()
+  return url
 }

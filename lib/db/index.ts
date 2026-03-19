@@ -49,12 +49,14 @@ if (isDevelopment) {
 const sslConfig =
   process.env.DATABASE_SSL_DISABLED === 'true'
     ? false // Disable SSL entirely for local PostgreSQL
-    : { rejectUnauthorized: true } // Enable SSL with verification for cloud DBs
+    : { rejectUnauthorized: false } // Disable verification for cloud DBs (fixes self-signed certificate error)
 
 const client = postgres(connectionString, {
   ssl: sslConfig,
-  prepare: false,
-  max: 20 // Max 20 connections
+  prepare: false, // Required for serverless poolers like Supavisor/PgBouncer
+  max: 15, // Keep within the standard pooler limits for higher load stability
+  idle_timeout: 20, // Close idle connections faster to free up slots
+  connect_timeout: 10 // Fail fast if the DB is under heavy load
 })
 
 export const db = drizzle(client, {

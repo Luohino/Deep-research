@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { useCallback, useState, useTransition } from 'react'
 
 import { MoreHorizontal, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -9,30 +9,31 @@ import { toast } from 'sonner'
 import { clearChats } from '@/lib/actions/chat'
 
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger
 } from '@/components/ui/alert-dialog'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { SidebarGroupAction } from '@/components/ui/sidebar'
 import { Spinner } from '@/components/ui/spinner'
 
 interface ClearHistoryActionProps {
   empty: boolean
+  onClear?: () => void
 }
 
-export function ClearHistoryAction({ empty }: ClearHistoryActionProps) {
+export function ClearHistoryAction({ empty, onClear }: ClearHistoryActionProps) {
   const [isPending, startTransition] = useTransition()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isAlertOpen, setIsAlertOpen] = useState(false)
@@ -43,6 +44,7 @@ export function ClearHistoryAction({ empty }: ClearHistoryActionProps) {
       const res = await clearChats()
       if (res?.success) {
         toast.success('History cleared')
+        onClear?.()
         router.push('/')
       } else if (res?.error) {
         toast.error(res.error)

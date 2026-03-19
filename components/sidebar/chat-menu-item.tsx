@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useState, useTransition } from 'react'
-import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 
 import { MoreHorizontal, Trash2 } from 'lucide-react'
@@ -30,7 +29,8 @@ import {
 import {
   SidebarMenuAction,
   SidebarMenuButton,
-  SidebarMenuItem
+  SidebarMenuItem,
+  useSidebar
 } from '@/components/ui/sidebar'
 
 import { Spinner } from '../ui/spinner'
@@ -85,6 +85,7 @@ export function ChatMenuItem({ chat }: ChatMenuItemProps) {
   const [isPending, startTransition] = useTransition()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isAlertOpen, setIsAlertOpen] = useState(false)
+  const { setOpenMobile, isMobile } = useSidebar()
 
   const handleDeleteChat = useCallback(() => {
     startTransition(async () => {
@@ -129,18 +130,19 @@ export function ChatMenuItem({ chat }: ChatMenuItemProps) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        asChild
         isActive={isActive}
-        className="h-auto flex-col gap-0.5 items-start p-2 pr-8"
+        className="h-auto flex-col gap-0.5 items-start p-2 pr-8 cursor-pointer w-full"
+        onClick={() => {
+          if (isMobile) setOpenMobile(false)
+          router.push(path)
+        }}
       >
-        <Link href={path}>
-          <div className="text-xs font-medium truncate select-none w-full">
-            {chat.title}
-          </div>
-          <div className="text-xs text-muted-foreground w-full">
-            {formatDateWithTime(chat.createdAt)}
-          </div>
-        </Link>
+        <div className="text-xs font-medium truncate select-none w-full">
+          {chat.title}
+        </div>
+        <div className="text-xs text-muted-foreground w-full">
+          {formatDateWithTime(chat.createdAt)}
+        </div>
       </SidebarMenuButton>
 
       <DropdownMenu open={isMenuOpen} onOpenChange={handleMenuOpenChange}>

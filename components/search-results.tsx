@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
+import { useState } from 'react'
 
 import { SearchResultItem } from '@/lib/types'
 import { displayUrlName } from '@/lib/utils/domain'
@@ -78,28 +78,30 @@ export function SearchResults({
 
   // --- Grid Mode Rendering (Existing Logic) ---
   return (
-    <div className="flex flex-wrap -m-1">
+    <div className="flex flex-wrap -m-1.5">
       {displayedGridResults.map((result, index) => (
-        <div className="w-1/2 md:w-1/4 p-1 min-w-0" key={index}>
-          <Link href={result.url} passHref target="_blank">
-            <Card className="flex-1 h-full hover:bg-muted/50 transition-colors">
-              <CardContent className="p-2 flex flex-col justify-between h-full min-w-0">
-                <p className="text-xs line-clamp-2 min-h-8">
+        <div className="w-1/2 md:w-1/4 p-1.5 min-w-0" key={index}>
+          <Link href={result.url} passHref target="_blank" className="h-full">
+            <Card className="group h-full bg-muted/20 hover:bg-muted/40 border-white/5 hover:border-white/20 transition-all duration-300 shadow-sm hover:shadow-xl overflow-hidden backdrop-blur-sm">
+              <CardContent className="p-3 flex flex-col justify-between h-full min-w-0">
+                <p className="text-xs font-medium leading-relaxed line-clamp-2 min-h-[2.5rem] text-foreground/80 group-hover:text-foreground transition-colors">
                   {result.title || result.content}
                 </p>
-                <div className="mt-2 flex items-center space-x-1 min-w-0">
-                  <Avatar className="h-4 w-4 shrink-0">
-                    <AvatarImage
-                      src={`https://www.google.com/s2/favicons?domain=${
-                        new URL(result.url).hostname
-                      }`}
-                      alt={new URL(result.url).hostname}
-                    />
-                    <AvatarFallback>
-                      {new URL(result.url).hostname[0]}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="text-xs opacity-60 truncate min-w-0">
+                <div className="mt-3 flex items-center gap-2 min-w-0">
+                  <div className="p-0.5 rounded-full bg-white/10 shrink-0">
+                    <Avatar className="h-3.5 w-3.5">
+                      <AvatarImage
+                        src={`https://www.google.com/s2/favicons?domain=${
+                          new URL(result.url).hostname
+                        }`}
+                        alt={new URL(result.url).hostname}
+                      />
+                      <AvatarFallback className="text-[8px]">
+                        {new URL(result.url).hostname[0]}
+                      </AvatarFallback>
+                    </Avatar>
+                  </div>
+                  <div className="text-[10px] font-bold opacity-40 group-hover:opacity-70 truncate min-w-0 tracking-tight transition-opacity uppercase">
                     {displayUrlName(result.url)}
                   </div>
                 </div>

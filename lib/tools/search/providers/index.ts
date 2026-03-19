@@ -3,6 +3,7 @@ import { BraveSearchProvider } from './brave'
 import { ExaSearchProvider } from './exa'
 import { FirecrawlSearchProvider } from './firecrawl'
 import { SearXNGSearchProvider } from './searxng'
+import { SerperSearchProvider } from './serper'
 import { TavilySearchProvider } from './tavily'
 
 export type SearchProviderType =
@@ -11,7 +12,8 @@ export type SearchProviderType =
   | 'searxng'
   | 'firecrawl'
   | 'brave'
-export const DEFAULT_PROVIDER: SearchProviderType = 'tavily'
+  | 'serper'
+export const DEFAULT_PROVIDER: SearchProviderType = process.env.SERPER_API_KEY ? 'serper' : 'tavily'
 
 export function createSearchProvider(
   type?: SearchProviderType
@@ -30,6 +32,8 @@ export function createSearchProvider(
       return new BraveSearchProvider()
     case 'firecrawl':
       return new FirecrawlSearchProvider()
+    case 'serper':
+      return new SerperSearchProvider()
     default:
       // Default to TavilySearchProvider if an unknown provider is specified
       return new TavilySearchProvider()
@@ -42,3 +46,4 @@ export type { FirecrawlSearchProvider } from './firecrawl'
 export { SearXNGSearchProvider } from './searxng'
 export { TavilySearchProvider } from './tavily'
 export type { SearchProvider }
+

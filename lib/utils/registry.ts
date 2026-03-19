@@ -5,15 +5,31 @@ import { createOpenAI, openai } from '@ai-sdk/openai'
 import { createProviderRegistry, LanguageModel } from 'ai'
 import { createOllama } from 'ollama-ai-provider-v2'
 
+import { createFallbackFetch } from './fallback-fetch'
+
 // Build providers object conditionally
 const providers: Record<string, any> = {
   openai,
   anthropic,
   google,
-  'openai-compatible': createOpenAI({
-    apiKey: process.env.OPENAI_COMPATIBLE_API_KEY,
-    baseURL: process.env.OPENAI_COMPATIBLE_API_BASE_URL
-  }),
+  'openai-compatible': {
+    languageModel(modelId: string) {
+      const provider = createOpenAI({
+        apiKey: process.env.OPENAI_COMPATIBLE_API_KEY || (process.env.OPENAI_COMPATIBLE_API_KEYS || '').split(',')[0],
+        baseURL: process.env.OPENAI_COMPATIBLE_API_BASE_URL,
+        fetch: createFallbackFetch(process.env.OPENAI_COMPATIBLE_API_KEYS || process.env.OPENAI_COMPATIBLE_API_KEY)
+      });
+      return provider.chat(modelId);
+    },
+    textEmbeddingModel(modelId: string) {
+      const provider = createOpenAI({
+        apiKey: process.env.OPENAI_COMPATIBLE_API_KEY || (process.env.OPENAI_COMPATIBLE_API_KEYS || '').split(',')[0],
+        baseURL: process.env.OPENAI_COMPATIBLE_API_BASE_URL,
+        fetch: createFallbackFetch(process.env.OPENAI_COMPATIBLE_API_KEYS || process.env.OPENAI_COMPATIBLE_API_KEY)
+      });
+      return provider.textEmbeddingModel(modelId);
+    }
+  },
   gateway: createGateway({
     apiKey: process.env.AI_GATEWAY_API_KEY
   })
@@ -44,7 +60,7 @@ export function isProviderEnabled(providerId: string): boolean {
       return !!process.env.GOOGLE_GENERATIVE_AI_API_KEY
     case 'openai-compatible':
       return (
-        !!process.env.OPENAI_COMPATIBLE_API_KEY &&
+        (!!process.env.OPENAI_COMPATIBLE_API_KEY || !!process.env.OPENAI_COMPATIBLE_API_KEYS) &&
         !!process.env.OPENAI_COMPATIBLE_API_BASE_URL
       )
     case 'gateway':

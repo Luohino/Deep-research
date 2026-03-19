@@ -9,7 +9,6 @@ import type { UIDataTypes, UIMessage, UITools } from '@/lib/types/ai'
 import { cn } from '@/lib/utils'
 import { extractCitationMapsFromMessages } from '@/lib/utils/citation'
 
-import { AnimatedLogo } from './ui/animated-logo'
 import { ChatError } from './chat-error'
 import { RenderMessage } from './render-message'
 
@@ -175,7 +174,7 @@ export function ChatMessages({
           <div
             key={section.id}
             id={`section-${section.id}`}
-            className="chat-section pb-14"
+            className="chat-section pb-32"
             style={
               sectionIndex === sections.length - 1
                 ? { minHeight: `calc(100dvh - ${offsetHeight}px)` }
@@ -231,10 +230,19 @@ export function ChatMessages({
                 </div>
               )
             })}
-            {/* Show loading after assistant messages */}
-            {showLoading && sectionIndex === sections.length - 1 && (
-              <div className="flex justify-start py-4">
-                <AnimatedLogo className="h-10 w-10" />
+            {/* Show loading after assistant messages only if no assistant response content or reasoning has started yet for this section */}
+            {showLoading && 
+             sectionIndex === sections.length - 1 && 
+             !section.assistantMessages.some(m => m.parts?.length > 0) && (
+              <div className="flex items-center gap-2 py-4 px-1 text-muted-foreground animate-in fade-in duration-500">
+                <div className="flex space-x-1 items-center">
+                  <div className="size-1 bg-primary/40 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
+                  <div className="size-1 bg-primary/40 rounded-full animate-bounce" style={{ animationDelay: '0.15s' }} />
+                  <div className="size-1 bg-primary/40 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
+                </div>
+                <span className="text-xs font-medium tracking-tight bg-linear-to-r from-foreground/80 via-foreground/30 to-foreground/80 bg-clip-text text-transparent animate-pulse whitespace-nowrap">
+                  {status === 'streaming' ? 'Responding...' : 'Thinking...'}
+                </span>
               </div>
             )}
             {sectionIndex === sections.length - 1 && (

@@ -121,40 +121,57 @@ async function fetchJinaReaderData(url: string): Promise<SearchResultsType> {
 }
 
 async function fetchTavilyExtractData(url: string): Promise<SearchResultsType> {
-  try {
-    const apiKey = process.env.TAVILY_API_KEY
-    const response = await fetch('https://api.tavily.com/extract', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ api_key: apiKey, urls: [url] })
-    })
-    const json = await response.json()
-    if (!json.results || json.results.length === 0) {
-      throw new Error('No results returned from content extraction service')
-    }
-
-    const result = json.results[0]
-    const content = result.raw_content.slice(0, CONTENT_CHARACTER_LIMIT)
-
-    return {
-      results: [
-        {
-          title: content.slice(0, TITLE_CHARACTER_LIMIT),
-          content,
-          url: result.url
-        }
-      ],
-      query: '',
-      images: []
-    }
-  } catch (error) {
-    console.error('API Error:', error)
-    throw error instanceof Error
-      ? error
-      : new Error('Content extraction service failed')
+  const apiKeyString = process.env.TAVILY_API_KEYS || process.env.TAVILY_API_KEY
+  if (!apiKeyString) {
+    throw new Error('TAVILY_API_KEY or TAVILY_API_KEYS is not set')
   }
+
+  const apiKeys = apiKeyString.split(',').map((k) => k.trim()).filter(Boolean)
+  let lastError: Error | null = null
+
+  for (let i = 0; i < apiKeys.length; i++) {
+    const apiKey = apiKeys[i]
+    try {
+      const response = await fetch('https://api.tavily.com/extract', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ api_key: apiKey, urls: [url] })
+      })
+      
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 429) {
+          continue
+        }
+        throw new Error(`API Error: ${response.statusText}`)
+      }
+
+      const json = await response.json()
+      if (!json.results || json.results.length === 0) {
+        throw new Error('No results returned from content extraction service')
+      }
+
+      const result = json.results[0]
+      const content = result.raw_content.slice(0, CONTENT_CHARACTER_LIMIT)
+
+      return {
+        results: [
+          {
+            title: content.slice(0, TITLE_CHARACTER_LIMIT),
+            content,
+            url: result.url
+          }
+        ],
+        query: '',
+        images: []
+      }
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error('Content extraction service failed')
+    }
+  }
+
+  throw lastError || new Error('All Tavily API keys failed for content extraction')
 }
 
 export const fetchTool = tool({

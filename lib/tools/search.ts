@@ -3,15 +3,15 @@ import { tool, UIToolInvocation } from 'ai'
 import { getSearchSchemaForModel } from '@/lib/schema/search'
 import { SearchResultItem, SearchResults } from '@/lib/types'
 import {
-  getGeneralSearchProviderType,
-  getSearchToolDescription
+    getGeneralSearchProviderType,
+    getSearchToolDescription
 } from '@/lib/utils/search-config'
-import { getBaseUrlString } from '@/lib/utils/url'
+import { getBaseUrlString } from '@/lib/utils/url-server'
 
 import {
-  createSearchProvider,
-  DEFAULT_PROVIDER,
-  SearchProviderType
+    createSearchProvider,
+    DEFAULT_PROVIDER,
+    SearchProviderType
 } from './search/providers'
 
 /**
@@ -38,10 +38,13 @@ export function createSearchTool(fullModel: string) {
         state: 'searching' as const,
         query
       }
-      // Ensure max_results is at least 10
-      const minResults = 10
+      const safeIncludeDomains: string[] = Array.isArray(include_domains) ? include_domains : []
+      const safeExcludeDomains: string[] = Array.isArray(exclude_domains) ? exclude_domains : []
+      
+      // Ensure max_results is a number (model may pass it as a string) and at least 20
+      const minResults = 20
       const effectiveMaxResults = Math.max(
-        max_results || minResults,
+        Number(max_results) || minResults,
         minResults
       )
       const effectiveSearchDepth = search_depth as 'basic' | 'advanced'
@@ -96,8 +99,8 @@ export function createSearchTool(fullModel: string) {
               query: filledQuery,
               maxResults: effectiveMaxResults,
               searchDepth: effectiveSearchDepthForAPI,
-              includeDomains: include_domains,
-              excludeDomains: exclude_domains
+              includeDomains: safeIncludeDomains,
+              excludeDomains: safeExcludeDomains
             })
           })
           if (!response.ok) {
@@ -105,36 +108,65 @@ export function createSearchTool(fullModel: string) {
               `Advanced search API error: ${response.status} ${response.statusText}`
             )
           }
-          searchResult = await response.json()
-        } else {
-          // Use the provider factory to get the appropriate search provider
-          const searchProvider = createSearchProvider(searchAPI)
-
-          // Pass content_types only for Brave provider
-          if (searchAPI === 'brave') {
-            searchResult = await searchProvider.search(
-              filledQuery,
-              effectiveMaxResults,
-              effectiveSearchDepthForAPI,
-              include_domains,
-              exclude_domains,
-              {
-                type: type as 'general' | 'optimized',
-                content_types: content_types as Array<
-                  'web' | 'video' | 'image' | 'news'
-                >
-              }
-            )
-          } else {
-            searchResult = await searchProvider.search(
-              filledQuery,
-              effectiveMaxResults,
-              effectiveSearchDepthForAPI,
-              include_domains,
-              exclude_domains
-            )
-          }
         }
+
+        // Parallel Multi-Engine Search for Extreme SEO Coverage
+        const allProviders: SearchProviderType[] = ['serper', 'tavily', 'brave', 'exa']
+        
+        // Filter providers based on API key availability
+        const activeProviders = allProviders.filter(p => {
+          if (p === 'serper') return !!process.env.SERPER_API_KEY
+          if (p === 'brave') return !!process.env.BRAVE_SEARCH_API_KEY
+          if (p === 'tavily') return !!(process.env.TAVILY_API_KEYS || process.env.TAVILY_API_KEY)
+          if (p === 'exa') return !!process.env.EXA_API_KEY
+          return true
+        })
+
+        console.log(`[Search] Unleashing Universal SEO Force: ${activeProviders.join(', ')}`)
+
+        const searchPromises = activeProviders.map(async (providerType) => {
+          try {
+            const provider = createSearchProvider(providerType)
+            console.log(`[Search] Engine ${providerType} firing...`)
+            
+            // Brave needs special options
+            if (providerType === 'brave') {
+              return await provider.search(
+                filledQuery,
+                effectiveMaxResults,
+                effectiveSearchDepthForAPI,
+                safeIncludeDomains,
+                safeExcludeDomains,
+                {
+                  type: type as 'general' | 'optimized',
+                  content_types: content_types as Array<'web' | 'video' | 'image' | 'news'>
+                }
+              )
+            }
+            return await provider.search(
+              filledQuery,
+              effectiveMaxResults,
+              effectiveSearchDepthForAPI,
+              safeIncludeDomains,
+              safeExcludeDomains
+            )
+          } catch (e) {
+            console.error(`[Search] Provider ${providerType} failed:`, e)
+            return null
+          }
+        })
+
+        const allProviderResults = await Promise.all(searchPromises)
+        const validResults = allProviderResults.filter((r): r is SearchResults => r !== null)
+
+        if (validResults.length === 0) {
+          throw new Error('All search providers failed')
+        }
+
+        // Import aggregator dynamically to handle parallel merging
+        const { SearchAggregator } = await import('./search/aggregator')
+        searchResult = SearchAggregator.merge(validResults)
+
       } catch (error) {
         console.error('Search API error:', error)
         // Re-throw the error to let AI SDK handle it properly

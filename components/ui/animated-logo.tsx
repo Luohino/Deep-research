@@ -2,10 +2,15 @@
 
 import { cn } from '@/lib/utils'
 
+interface AnimatedLogoProps extends React.ComponentProps<'svg'> {
+  status?: string
+}
+
 export function AnimatedLogo({
   className,
+  status,
   ...props
-}: React.ComponentProps<'svg'>) {
+}: AnimatedLogoProps) {
   return (
     <svg
       fill="currentColor"
@@ -15,10 +20,12 @@ export function AnimatedLogo({
       className={cn('h-8 w-8', className)}
       {...props}
     >
-      <circle cx="128" cy="128" r="128" fill="black"></circle>
-      <g className="animate-[lookAround_2s_ease-in-out_infinite] origin-center">
-        <circle cx="102" cy="128" r="18" fill="white"></circle>
-        <circle cx="154" cy="128" r="18" fill="white"></circle>
+      <circle cx="128" cy="128" r="128" fill="black" />
+      <g className="animate-look-around origin-center">
+        <g className="animate-blink origin-center">
+          <circle cx="102" cy="128" r="18" fill="white" />
+          <circle cx="154" cy="128" r="18" fill="white" />
+        </g>
       </g>
     </svg>
   )

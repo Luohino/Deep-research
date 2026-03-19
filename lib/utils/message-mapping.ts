@@ -254,13 +254,14 @@ export function mapUIMessagePartsToDBParts(
       // Dynamic tool parts from AI SDK v5
       case 'dynamic-tool':
         const dynamicPart = part as DynamicToolPart
+        const dynamicToolName = dynamicPart.toolName ?? ''
         return {
           ...basePart,
           type: 'tool-dynamic',
           tool_toolCallId: dynamicPart.toolCallId || generateId(),
           tool_state: dynamicPart.state as ToolState,
-          tool_dynamic_name: dynamicPart.toolName,
-          tool_dynamic_type: dynamicPart.toolName.startsWith('mcp__')
+          tool_dynamic_name: dynamicToolName,
+          tool_dynamic_type: dynamicToolName.startsWith('mcp__')
             ? 'mcp'
             : 'dynamic',
           tool_dynamic_input: dynamicPart.input,
@@ -313,7 +314,7 @@ export function mapUIMessagePartsToDBParts(
 
       // Data parts
       default:
-        if (part.type.startsWith('data-')) {
+        if (typeof part.type === 'string' && part.type.startsWith('data-')) {
           const dataType = part.type.substring(5) // Remove 'data-' prefix
           return {
             ...basePart,

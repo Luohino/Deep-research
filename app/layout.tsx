@@ -6,13 +6,11 @@ import { Analytics } from '@vercel/analytics/next'
 import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 
-import { SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 
-import AppSidebar from '@/components/app-sidebar'
 import ArtifactRoot from '@/components/artifact/artifact-root'
-import Header from '@/components/header'
 import { ThemeProvider } from '@/components/theme-provider'
+import { UserProvider } from '@/components/user-provider'
 
 import './globals.css'
 
@@ -21,7 +19,7 @@ const fontSans = FontSans({
   variable: '--font-sans'
 })
 
-const title = 'Morphic'
+const title = 'LutervynDR'
 const description =
   'A fully open-source AI-powered answer engine with a generative UI.'
 
@@ -47,6 +45,11 @@ export const viewport: Viewport = {
   minimumScale: 1,
   maximumScale: 1
 }
+
+import { LayoutWrapper } from '@/components/layout-wrapper'
+
+import AppSidebar from '@/components/app-sidebar'
+import Header from '@/components/header'
 
 export default async function RootLayout({
   children
@@ -79,15 +82,15 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <SidebarProvider defaultOpen>
-            <AppSidebar hasUser={!!user} />
-            <div className="flex flex-col flex-1 min-w-0">
-              <Header user={user} />
-              <main className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
-                <ArtifactRoot>{children}</ArtifactRoot>
-              </main>
-            </div>
-          </SidebarProvider>
+          <UserProvider initialUser={user}>
+            <LayoutWrapper
+              user={user}
+              sidebar={<AppSidebar />}
+              header={<Header />}
+            >
+              <ArtifactRoot>{children}</ArtifactRoot>
+            </LayoutWrapper>
+          </UserProvider>
           <Toaster />
           <Analytics />
         </ThemeProvider>

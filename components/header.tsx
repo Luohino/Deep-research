@@ -1,26 +1,20 @@
 'use client'
 
-// import Link from 'next/link' // No longer needed directly here for Sign In button
-import React, { useState } from 'react'
 import { usePathname } from 'next/navigation'
-
-import { User } from '@supabase/supabase-js'
+import React, { useState } from 'react'
 
 import { cn } from '@/lib/utils'
 
-import { useSidebar } from '@/components/ui/sidebar'
+import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
+import { useUser } from '@/components/user-provider'
 
-import { Button } from './ui/button'
 import { FeedbackModal } from './feedback-modal'
-// import { Button } from './ui/button' // No longer needed directly here for Sign In button
-import GuestMenu from './guest-menu' // Import the new GuestMenu component
+import GuestMenu from './guest-menu'
+import { Button } from './ui/button'
 import UserMenu from './user-menu'
 
-interface HeaderProps {
-  user: User | null
-}
-
-export const Header: React.FC<HeaderProps> = ({ user }) => {
+export const Header: React.FC = () => {
+  const { user } = useUser()
   const { open } = useSidebar()
   const pathname = usePathname()
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -30,15 +24,14 @@ export const Header: React.FC<HeaderProps> = ({ user }) => {
     <>
       <header
         className={cn(
-          'absolute top-0 right-0 p-3 flex justify-between items-center z-10 backdrop-blur-sm lg:backdrop-blur-none bg-background/80 lg:bg-transparent transition-[width] duration-200 ease-linear',
-          open ? 'md:w-[calc(100%-var(--sidebar-width))]' : 'md:w-full',
-          'w-full'
+          'w-full p-3 flex justify-between items-center z-10 backdrop-blur-sm lg:backdrop-blur-none bg-background/80 lg:bg-transparent transition-all duration-200 ease-in-out'
         )}
       >
-        {/* This div can be used for a logo or title on the left if needed */}
-        <div></div>
+        <div className="flex items-center gap-2 pointer-events-auto">
+          {!open && <SidebarTrigger className="-ml-1" />}
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pointer-events-auto">
           {isRootPage && (
             <Button
               variant="outline"

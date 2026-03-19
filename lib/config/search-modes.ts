@@ -1,4 +1,3 @@
-import { Search } from 'lucide-react'
 
 import { SearchMode } from '@/lib/types/search'
 
@@ -10,23 +9,18 @@ export interface SearchModeConfig {
   description: string
   icon: React.ComponentType<{ className?: string }>
   color: string
+  image?: string
 }
 
-// Centralized search mode configuration
+// Centralized search mode configuration - only Deep Research (Adaptive) mode
 export const SEARCH_MODE_CONFIGS: SearchModeConfig[] = [
   {
-    value: 'quick',
-    label: 'Quick',
-    description: 'Streamlined search for fast, concise responses',
-    icon: Search,
-    color: 'text-amber-500'
-  },
-  {
     value: 'adaptive',
-    label: 'Adaptive',
+    label: 'Deep Research',
     description: 'Adaptive agentic search with intelligent query understanding',
     icon: IconLogoOutline,
-    color: 'text-violet-500'
+    color: 'text-violet-500',
+    image: '/images/deep-research.jpg'
   }
 ]
 

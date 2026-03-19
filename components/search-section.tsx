@@ -5,21 +5,18 @@ import { Check, Search as SearchIcon } from 'lucide-react'
 
 import type { SearchResults as TypeSearchResults } from '@/lib/types'
 import type { ToolPart, UIDataTypes, UIMessage, UITools } from '@/lib/types/ai'
-import { cn } from '@/lib/utils'
 
 import { useArtifact } from '@/components/artifact/artifact-context'
 
-import { StatusIndicator } from './ui/status-indicator'
 import { CollapsibleMessage } from './collapsible-message'
 import { SearchSkeleton } from './default-skeleton'
 import ProcessHeader from './process-header'
 import { SearchResults } from './search-results'
 import { SearchResultsImageSection } from './search-results-image'
-import { Section } from './section'
 import { SourceFavicons } from './source-favicons'
 import {
-  createVideoSearchResults,
-  VideoSearchResults
+    createVideoSearchResults,
+    VideoSearchResults
 } from './video-search-results'
 
 interface SearchSectionProps {
@@ -56,9 +53,10 @@ export function SearchSection({
   const errorMessage = tool.errorText || 'Search failed'
   const query = tool.input?.query || output?.query || ''
   const includeDomains = tool.input?.include_domains
+  const safeIncludeDomains = Array.isArray(includeDomains) ? includeDomains : []
   const includeDomainsString =
-    includeDomains && includeDomains.length > 0
-      ? ` [${includeDomains.join(', ')}]`
+    safeIncludeDomains.length > 0
+      ? ` [${safeIncludeDomains.join(', ')}]`
       : ''
 
   const { open } = useArtifact()
@@ -74,17 +72,20 @@ export function SearchSection({
       isLoading={isLoading && (isToolLoading || isSearching)}
       ariaExpanded={isOpen}
       label={
-        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-          <SearchIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="truncate block min-w-0 max-w-full">{`${query}${includeDomainsString}`}</span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-1 px-1.5 rounded-lg bg-primary/10 border border-primary/20 shrink-0">
+            <SearchIcon className="h-3.5 w-3.5 text-primary" />
+          </div>
+          <span className="truncate font-bold tracking-tight text-foreground/90">{query || 'Searching...'}</span>
         </div>
       }
       meta={
         searchResults && totalResults > 0 ? (
-          <div className="flex items-center gap-2">
-            <StatusIndicator icon={Check} iconClassName="text-green-500">
-              {totalResults} results
-            </StatusIndicator>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-green-500/10 border border-green-500/20">
+              <Check className="h-3 w-3 text-green-500" />
+              <span className="text-[10px] font-black text-green-500 uppercase tracking-tighter">{totalResults}</span>
+            </div>
             {searchResults.results && searchResults.results.length > 0 && (
               <SourceFavicons results={searchResults.results} maxDisplay={3} />
             )}
@@ -95,18 +96,12 @@ export function SearchSection({
   )
 
   return (
-    <div className="relative">
-      {/* Rails for header - show based on position */}
-      {borderless && (
-        <>
-          {!isFirst && (
-            <div className="absolute left-[19.5px] w-px bg-border h-2 top-0" />
-          )}
-          {!isLast && (
-            <div className="absolute left-[19.5px] w-px bg-border h-2 bottom-0" />
-          )}
-        </>
+    <div className="relative group/section">
+      {/* Premium Vertical Rail */}
+      {borderless && !isLast && (
+        <div className="absolute left-[19.5px] w-px bg-gradient-to-b from-border/50 to-transparent h-full top-10 -z-10" />
       )}
+      
       <CollapsibleMessage
         role="assistant"
         isCollapsible={true}
@@ -119,62 +114,63 @@ export function SearchSection({
         showSeparator={false}
         headerClickBehavior="split"
       >
-        <div className="flex">
-          {/* Rail space - always reserved when grouped */}
-          {borderless && (
-            <>
-              <div className="w-[16px] shrink-0 flex justify-center">
-                <div
-                  className={cn(
-                    'w-px bg-border/50 transition-opacity duration-200',
-                    isOpen ? 'opacity-100' : 'opacity-0'
-                  )}
-                  style={{
-                    marginTop: isFirst ? '0' : '-1rem',
-                    marginBottom: isLast ? '0' : '-1rem'
-                  }}
-                />
-              </div>
-              <div className="w-2 shrink-0" />
-            </>
-          )}
-          <div className="flex-1">
+        <div className="flex mt-2">
+          {/* Spacing for Rail */}
+          {borderless && <div className="w-[40px] shrink-0" />}
+          
+          <div className="flex-1 space-y-6">
+            {/* Images - Top Priority Visuals */}
             {searchResults &&
               searchResults.images &&
               searchResults.images.length > 0 && (
-                <Section>
+                <div className="animate-in fade-in slide-in-from-top-2 duration-500">
                   <SearchResultsImageSection
-                    images={searchResults.images}
+                    images={searchResults.images.slice(0, 12)}
                     query={query}
                   />
-                </Section>
-              )}
+                </div>
+              )
+            }
+
+            {/* Main Sources Grid */}
+            {searchResults?.results && searchResults.results.length > 0 ? (
+              <div className="animate-in fade-in slide-in-from-top-4 duration-700 delay-150">
+                <div className="flex items-center gap-3 mb-3 px-1">
+                   <div className="h-px flex-1 bg-border/30" />
+                   <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Sources</span>
+                   <div className="h-px w-12 bg-border/30" />
+                </div>
+                <SearchResults results={searchResults.results} />
+              </div>
+            ) : null}
+
+            {/* Videos - Secondary Content */}
             {searchResults &&
               searchResults.videos &&
               searchResults.videos.length > 0 && (
-                <Section title="Videos">
+                <div className="animate-in fade-in slide-in-from-top-4 duration-700 delay-300">
+                  <div className="flex items-center gap-3 mb-3 px-1">
+                     <div className="h-px flex-1 bg-border/30" />
+                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Videos</span>
+                     <div className="h-px w-12 bg-border/30" />
+                  </div>
                   <VideoSearchResults
                     results={createVideoSearchResults(searchResults, query)}
                   />
-                </Section>
-              )}
-            {isError ? (
-              <Section>
-                <div className="bg-card rounded-lg">
-                  <div className="flex items-center gap-2 w-full">
-                    <span className="text-sm text-destructive block flex-1 min-w-0">
-                      {errorMessage}
-                    </span>
-                  </div>
                 </div>
-              </Section>
-            ) : (isLoading && isToolLoading) || isSearching ? (
-              <SearchSkeleton />
-            ) : searchResults?.results && searchResults.results.length > 0 ? (
-              <Section title="Sources">
-                <SearchResults results={searchResults.results} />
-              </Section>
-            ) : null}
+              )}
+
+            {isError && (
+              <div className="p-4 rounded-xl border border-destructive/20 bg-destructive/5 text-sm text-destructive font-medium">
+                {errorMessage}
+              </div>
+            )}
+
+            {((isLoading && isToolLoading) || isSearching) && (
+              <div className="py-4">
+                <SearchSkeleton />
+              </div>
+            )}
           </div>
         </div>
       </CollapsibleMessage>

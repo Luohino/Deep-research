@@ -5,6 +5,7 @@ import {
   createUIMessageStreamResponse,
   pruneMessages,
   smoothStream,
+  streamText,
   UIMessage,
   UIMessageStreamWriter
 } from 'ai'
@@ -12,9 +13,10 @@ import { randomUUID } from 'crypto'
 import { Langfuse } from 'langfuse'
 
 import { researcher } from '@/lib/agents/researcher'
+import { getModel } from '@/lib/utils/registry'
 import { isTracingEnabled } from '@/lib/utils/telemetry'
 
-import { loadChat } from '../actions/chat'
+import { createChatWithFirstMessage, loadChat } from '../actions/chat'
 import { generateChatTitle } from '../agents/title-generator'
 import {
   getMaxAllowedTokens,
@@ -98,6 +100,23 @@ export async function createChatStreamResponse(
     })
   }
 
+  // Optimization: Save initial chat/message in background as soon as we can
+  // This ensures the sidebar entry is created immediately with a fallback title
+  let initialSavePromise: Promise<any> | undefined
+  if (isNewChat && message && userId) {
+    const chatTitle = getTextFromParts(message.parts) || DEFAULT_CHAT_TITLE
+    initialSavePromise = createChatWithFirstMessage(
+      chatId,
+      message,
+      userId,
+      chatTitle
+    )
+    // We don't await here — let it run in parallel with the stream start
+  }
+
+  // Declare titlePromise in outer scope for onFinish access
+  let titlePromise: Promise<string> | undefined
+
   // Create stream context with trace ID
   const context: StreamContext = {
     chatId,
@@ -108,17 +127,80 @@ export async function createChatStreamResponse(
     initialChat,
     abortSignal,
     parentTraceId, // Add parent trace ID to context
-    isNewChat
+    isNewChat,
+    pendingInitialSave: initialSavePromise,
+    pendingInitialUserMessage: message
   }
-
-  // Declare titlePromise in outer scope for onFinish access
-  let titlePromise: Promise<string> | undefined
 
   // Create the stream
   const stream = createUIMessageStream<UIMessage>({
     execute: async ({ writer }: { writer: UIMessageStreamWriter }) => {
       try {
-        // Prepare messages for the model
+        // Extract user text for routing decisions
+        const userText = getTextFromParts(message?.parts).trim()
+
+        // ── FAST-PATH: Zero-Latency Greeting ──────────────────────
+        const isGreeting =
+          /^(hi|hii|hiii|hello|hey|yo|sup|good morning|good evening|good night|morning|evening|night|howdy|greetings|what's up|whats up|how are you|how r u)[\\s!?.]*$/i.test(
+            userText
+          )
+
+        if (isGreeting) {
+          perfLog('Greeting Zero-Latency Path detected.')
+          await prepareMessages(context, message)
+          const greetingText = `Hey! 👋 I'm **Lutervyn Deep Research**, your AI-powered deep research assistant built by **Luohino**. Ask me anything and I'll research it for you!`
+          writer.write({
+            id: randomUUID(),
+            role: 'assistant',
+            content: greetingText,
+            createdAt: new Date()
+          })
+          perfLog('Greeting Zero-Latency response sent.')
+          return
+        }
+
+        // ── FAST-PATH: Conversational (non-research) messages ──────
+        // Detects messages that don't need web search/research tools
+        const needsResearch = /\b(search|find|what is|who is|when did|why did|how does|explain|research|look up|latest|news|current|today|price|weather|compare|difference|vs|versus|summarize|analyze|tell me about|can you tell|what are|what's the|how to|where is|define)\b/i.test(userText)
+        
+        const isConversational = !needsResearch && userText.length < 120
+
+        if (isConversational) {
+          perfLog(`Conversational Fast-Path: "${userText.substring(0, 50)}..."`)
+
+          const messagesToModel = await prepareMessages(context, message)
+          let modelMessages = await convertToModelMessages(messagesToModel)
+          modelMessages = pruneMessages({
+            messages: modelMessages,
+            reasoning: 'before-last-message',
+            toolCalls: 'before-last-2-messages',
+            emptyMessages: 'remove'
+          })
+
+          const conversationalResult = streamText({
+            model: getModel(`${model.providerId}:${model.id}`),
+            system: `You are Lutervyn Deep Research, a helpful AI assistant built by Luohino. For short conversational messages, respond naturally and concisely without using markdown headers or bullet points unless needed.`,
+            messages: modelMessages,
+            abortSignal,
+            experimental_transform: smoothStream({ chunking: 'word' })
+          })
+
+          writer.merge(
+            conversationalResult.toUIMessageStream({
+              messageMetadata: ({ part }) => {
+                if (part.type === 'start') {
+                  return { searchMode, modelId: context.modelId }
+                }
+              }
+            })
+          )
+
+          await conversationalResult.response
+          perfLog('Conversational Fast-Path response complete.')
+          return
+        }
+
+        // ── STANDARD PATH: Full Researcher Agent ──────────────────
         const prepareStart = performance.now()
         perfLog(
           `prepareMessages - Invoked: trigger=${trigger}, isNewChat=${isNewChat}`
@@ -137,9 +219,7 @@ export async function createChatStreamResponse(
         })
 
         // For OpenAI models, strip reasoning parts from UIMessages before conversion
-        // OpenAI's Responses API requires reasoning items and their following items to be kept together
-        // See: https://github.com/vercel/ai/issues/11036
-        const isOpenAI = context.modelId.startsWith('openai:')
+        const isOpenAI = context.modelId?.startsWith('openai:') ?? false
         const messagesToConvert = isOpenAI
           ? stripReasoningParts(messagesToModel)
           : messagesToModel
@@ -147,7 +227,6 @@ export async function createChatStreamResponse(
         // Convert to model messages and apply context window management
         let modelMessages = await convertToModelMessages(messagesToConvert)
 
-        // Prune messages to reduce token usage while keeping recent context
         modelMessages = pruneMessages({
           messages: modelMessages,
           reasoning: 'before-last-message',
@@ -191,11 +270,9 @@ export async function createChatStreamResponse(
           experimental_transform: smoothStream({ chunking: 'word' })
         })
         result.consumeStream()
-        // Stream with the research agent, including metadata
         writer.merge(
           result.toUIMessageStream({
             messageMetadata: ({ part }) => {
-              // Send metadata when streaming starts
               if (part.type === 'start') {
                 return {
                   traceId: parentTraceId,
@@ -209,9 +286,7 @@ export async function createChatStreamResponse(
 
         const responseMessages = (await result.response).messages
         perfTime('researchAgent.stream completed', llmStart)
-        // Generate related questions
         if (responseMessages && responseMessages.length > 0) {
-          // Find the last user message
           const lastUserMessage = [...modelMessages]
             .reverse()
             .find(msg => msg.role === 'user')
@@ -228,9 +303,8 @@ export async function createChatStreamResponse(
         }
       } catch (error) {
         console.error('Stream execution error:', error)
-        throw error // This error will be handled by the onError callback
+        throw error
       } finally {
-        // Flush Langfuse traces if enabled
         if (langfuse) {
           await langfuse.flushAsync()
         }

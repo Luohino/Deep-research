@@ -1,8 +1,8 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Textarea from 'react-textarea-autosize'
-import { useRouter } from 'next/navigation'
 
 import { UseChatHelpers } from '@ai-sdk/react'
 import { ArrowUp, ChevronDown, MessageCirclePlus, Square } from 'lucide-react'
@@ -12,13 +12,14 @@ import { UploadedFile } from '@/lib/types'
 import type { UIDataTypes, UIMessage, UITools } from '@/lib/types/ai'
 import { cn } from '@/lib/utils'
 
+import { useUser } from '@/components/user-provider'
+import { ActionButtons } from './action-buttons'
 import { useArtifact } from './artifact/artifact-context'
+import { FileUploadButton } from './file-upload-button'
+import { ModelSelector } from './model-selector'
+import { SearchModeSelector } from './search-mode-selector'
 import { Button } from './ui/button'
 import { IconBlinkingLogo } from './ui/icons'
-import { ActionButtons } from './action-buttons'
-import { FileUploadButton } from './file-upload-button'
-import { ModelTypeSelector } from './model-type-selector'
-import { SearchModeSelector } from './search-mode-selector'
 import { UploadedFileList } from './uploaded-file-list'
 
 // Constants for timing delays
@@ -65,6 +66,7 @@ export function ChatPanel({
   onNewChat,
   isGuest = false
 }: ChatPanelProps) {
+  const { user } = useUser()
   const router = useRouter()
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const isFirstRender = useRef(true)
@@ -84,16 +86,20 @@ export function ChatPanel({
     }, 300)
   }
 
-  const handleNewChat = () => {
+  const handleNewChat = useCallback(() => {
     setMessages([])
     closeArtifact()
-    // Reset focus state when clearing chat
     setIsInputFocused(false)
     inputRef.current?.blur()
-    // Reset chatId in parent component
     onNewChat?.()
     router.push('/')
-  }
+  }, [setMessages, closeArtifact, onNewChat, router])
+
+  // Listen for sidebar "New" button event
+  useEffect(() => {
+    window.addEventListener('new-chat', handleNewChat)
+    return () => window.removeEventListener('new-chat', handleNewChat)
+  }, [handleNewChat])
 
   const isToolInvocationInProgress = () => {
     if (!messages.length) return false
@@ -145,8 +151,10 @@ export function ChatPanel({
   return (
     <div
       className={cn(
-        'w-full bg-background group/form-container shrink-0',
-        messages.length > 0 ? 'sticky bottom-0 px-2 pb-4' : 'px-6'
+        'w-full group/form-container shrink-0 z-20',
+        messages.length > 0
+          ? 'sticky bottom-0 px-2 pb-14 bg-background/80 backdrop-blur-lg pt-10 border-t border-muted/20'
+          : 'px-6 bg-background py-10'
       )}
     >
       {messages.length === 0 && (
@@ -198,8 +206,19 @@ export function ChatPanel({
             tabIndex={0}
             onCompositionStart={handleCompositionStart}
             onCompositionEnd={handleCompositionEnd}
-            onFocus={() => setIsInputFocused(true)}
+            onFocus={() => {
+              if (!user) {
+                router.push('/auth/login')
+                return
+              }
+              setIsInputFocused(true)
+            }}
             onBlur={() => setIsInputFocused(false)}
+            onClick={() => {
+              if (!user) {
+                router.push('/auth/login')
+              }
+            }}
             placeholder="Ask anything..."
             spellCheck={false}
             value={input}
@@ -281,6 +300,7 @@ export function ChatPanel({
                 />
               )}
               <SearchModeSelector />
+              <ModelSelector />
             </div>
             <div className="flex items-center gap-2">
               {messages.length > 0 && (
@@ -294,9 +314,6 @@ export function ChatPanel({
                 >
                   <MessageCirclePlus className="size-4 group-hover:rotate-12 transition-all" />
                 </Button>
-              )}
-              {process.env.NEXT_PUBLIC_MORPHIC_CLOUD_DEPLOYMENT !== 'true' && (
-                <ModelTypeSelector disabled={isGuest} />
               )}
               <Button
                 type={isLoading ? 'button' : 'submit'}
